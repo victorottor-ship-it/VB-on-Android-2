@@ -34,27 +34,12 @@ String sizeLabel(int n) {
   return '${(n / 1073741824).toStringAsFixed(2)} GB';
 }
 
-class CloudHome extends StatefulWidget {
+class CloudHome extends StatelessWidget {
   const CloudHome({super.key});
-  @override State<CloudHome> createState() => _CloudHomeState();
-}
-class _CloudHomeState extends State<CloudHome> {
-  int page = 0;
-  @override Widget build(BuildContext context) {
-    final screens = [const VBOSLauncher(), const Dashboard(), const FileLibrary(), const BackupSettings(), const AboutPage()];
-    return Scaffold(
-      appBar: AppBar(title: const Row(children: [Icon(Icons.cloud_done, color: Color(0xFF76B5FF)), SizedBox(width: 9), Text('VB CLOUD', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1))])),
-      body: IndexedStack(index: page, children: screens),
-      bottomNavigationBar: NavigationBar(selectedIndex: page, onDestinationSelected: (v) => setState(() => page = v),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: 'VB OS'),
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Cloud'),
-          NavigationDestination(icon: Icon(Icons.folder_outlined), selectedIcon: Icon(Icons.folder), label: 'Files'),
-          NavigationDestination(icon: Icon(Icons.backup_outlined), selectedIcon: Icon(Icons.backup), label: 'Backup'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'About'),
-        ]),
-    );
-  }
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    body: VBOSLauncher(),
+  );
 }
 
 class Dashboard extends StatefulWidget {
@@ -195,6 +180,8 @@ class DemoAppInfo {
 
 const demoApps = [
   DemoAppInfo('Browser', Icons.language, Color(0xFF4DA3FF), 'A local browser-style demo. Web browsing is not connected yet.'),
+  DemoAppInfo('Cloud', Icons.cloud_outlined, Color(0xFF4DA3FF), 'Open your VB Cloud storage dashboard.'),
+  DemoAppInfo('Backup', Icons.backup_outlined, Color(0xFF55C6A9), 'Manage backup preferences.'),
   DemoAppInfo('Gallery', Icons.photo_library, Color(0xFFE879A8), 'A preview area for photos stored in the VB Cloud demo vault.'),
   DemoAppInfo('Notes', Icons.sticky_note_2, Color(0xFFFFB74D), 'Write and save notes locally inside VB Cloud.'),
   DemoAppInfo('Calculator', Icons.calculate, Color(0xFF55C6A9), 'A simple working calculator.'),
@@ -292,7 +279,7 @@ class _VBOSLauncherState extends State<VBOSLauncher> {
       child: SafeArea(child: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 8), child: Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(samsung ? 'VB Galaxy Experience' : apple ? 'VB iPhone Experience' : 'VB OS', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: .4)),
+            Text(samsung ? 'VB Galaxy' : apple ? 'VB iPhone' : 'VB Home', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700, letterSpacing: .1)),
             const SizedBox(height: 4),
             Text(loaded ? model : 'Loading device profile…', style: const TextStyle(color: Colors.white70)),
           ])),
@@ -336,6 +323,18 @@ class _VBOSLauncherState extends State<VBOSLauncher> {
 }
 
 void openDemoApp(BuildContext context, DemoAppInfo app) {
+  if (app.name == 'Cloud') {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: const Text('VB Cloud')), body: const Dashboard())));
+    return;
+  }
+  if (app.name == 'Backup') {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: const Text('Backup settings')), body: const BackupSettings())));
+    return;
+  }
+  if (app.name == 'Settings') {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutPageScaffold()));
+    return;
+  }
   if (app.name == 'Files') {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(
       appBar: AppBar(title: const Text('VB Files')), body: const FileLibrary())));
@@ -434,4 +433,13 @@ class _DemoAppScreenState extends State<DemoAppScreen> {
       }),
     );
   }
+}
+
+class AboutPageScaffold extends StatelessWidget {
+  const AboutPageScaffold({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Settings')),
+    body: const AboutPage(),
+  );
 }
