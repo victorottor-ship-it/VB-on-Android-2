@@ -265,6 +265,9 @@ class _DemoAppScreenState extends State<DemoAppScreen> {
   bool startNew = true;
 
   @override
+  void initState() { super.initState(); if (widget.app.name == 'Notes') loadNote(); }
+
+  @override
   void dispose() { note.dispose(); browserSearch.dispose(); super.dispose(); }
 
   Future<void> loadNote() async {
@@ -304,7 +307,6 @@ class _DemoAppScreenState extends State<DemoAppScreen> {
       body: Builder(builder: (context) {
         if (app.name == 'Calculator') return calculator();
         if (app.name == 'Notes') {
-          loadNote();
           return Padding(padding: const EdgeInsets.all(18), child: Column(children: [
             Expanded(child: TextField(controller: note, expands: true, maxLines: null, minLines: null, decoration: const InputDecoration(hintText: 'Write your note here...', border: OutlineInputBorder()))),
             const SizedBox(height: 12), FilledButton.icon(onPressed: () async { final p = await SharedPreferences.getInstance(); await p.setString('vb_os_note', note.text); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Note saved on this device.'))); }, icon: const Icon(Icons.save), label: const Text('Save note')),
