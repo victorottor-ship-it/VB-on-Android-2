@@ -187,6 +187,12 @@ const demoApps = [
   DemoAppInfo('Calculator', Icons.calculate, Color(0xFF55C6A9), 'A simple working calculator.'),
   DemoAppInfo('Files', Icons.folder_copy, Color(0xFF75A7FF), 'Open the VB Cloud file library.'),
   DemoAppInfo('Music', Icons.headphones, Color(0xFFB28CFF), 'A placeholder for a future cloud music library.'),
+  DemoAppInfo('Phone', Icons.call, Color(0xFF20C66B), 'Phone app interface preview.'),
+  DemoAppInfo('Messages', Icons.chat_bubble, Color(0xFF3987F6), 'Messages app interface preview.'),
+  DemoAppInfo('Camera', Icons.camera_alt, Color(0xFF59616D), 'Camera interface preview.'),
+  DemoAppInfo('Calendar', Icons.calendar_month, Color(0xFF4285F4), 'Calendar app interface preview.'),
+  DemoAppInfo('Clock', Icons.access_time, Color(0xFF6B72A8), 'Clock app interface preview.'),
+  DemoAppInfo('Maps', Icons.map, Color(0xFF34A853), 'Maps app interface preview.'),
   DemoAppInfo('Settings', Icons.settings, Color(0xFF9AA9BC), 'Demo operating-system settings.'),
   DemoAppInfo('Store', Icons.store, Color(0xFFFF8B65), 'A preview of the future VB app store.'),
 ];
@@ -200,12 +206,17 @@ class _VBOSLauncherState extends State<VBOSLauncher> {
   String brand = 'VB';
   String model = 'VB Classic';
   bool loaded = false;
+  late final PageController pageController = PageController();
+  int currentPage = 0;
 
   static const samsungModels = ['Galaxy S Series', 'Galaxy Z Fold Series', 'Galaxy Z Flip Series', 'Galaxy A Series', 'Galaxy M Series'];
   static const iphoneModels = ['iPhone Pro Max', 'iPhone Pro', 'iPhone Plus', 'iPhone Standard', 'iPhone SE'];
 
   @override
   void initState() { super.initState(); loadStyle(); }
+
+  @override
+  void dispose() { pageController.dispose(); super.dispose(); }
 
   Future<void> loadStyle() async {
     final p = await SharedPreferences.getInstance();
@@ -225,9 +236,9 @@ class _VBOSLauncherState extends State<VBOSLauncher> {
         final models = selectedBrand == 'Samsung' ? samsungModels : iphoneModels;
         if (!models.contains(selectedModel)) selectedModel = models.first;
         return AlertDialog(
-          title: const Text('Choose your VB phone experience'),
+          title: const Text('Choose device appearance'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Select a device family and interface profile.'),
+            const Text('Choose the visual profile for your VB virtual device.'),
             const SizedBox(height: 16),
             SegmentedButton<String>(
               segments: const [
@@ -249,11 +260,11 @@ class _VBOSLauncherState extends State<VBOSLauncher> {
               onChanged: (v) { if (v != null) refreshDialog(() => selectedModel = v); },
             ),
             const SizedBox(height: 10),
-            const Text('This changes only the VB OS demo appearance. It does not install Samsung One UI or Apple iOS.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+            const Text('This changes the virtual interface only. It does not install Samsung One UI or Apple iOS.', style: TextStyle(fontSize: 12, color: Colors.grey)),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, {'brand': selectedBrand, 'model': selectedModel}), child: const Text('Apply style')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, {'brand': selectedBrand, 'model': selectedModel}), child: const Text('Apply')),
           ],
         );
       });
@@ -265,63 +276,187 @@ class _VBOSLauncherState extends State<VBOSLauncher> {
     if (mounted) setState(() { brand = result['brand']!; model = result['model']!; });
   }
 
+  void openApp(DemoAppInfo app) => openDemoApp(context, app);
+
+  void showAppDrawer() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF17243A),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (ctx) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(ctx).size.height * .72,
+          child: Column(children: [
+            const SizedBox(height: 12),
+            Container(width: 38, height: 4, decoration: BoxDecoration(color: Colors.white38, borderRadius: BorderRadius.circular(8))),
+            const Padding(padding: EdgeInsets.all(18), child: Text('All apps', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700))),
+            Expanded(child: GridView.builder(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+              itemCount: demoApps.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 16, crossAxisSpacing: 10, childAspectRatio: .78),
+              itemBuilder: (ctx, i) => _appIcon(demoApps[i], inDrawer: true),
+            )),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  void showQuickSettings() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF17243A),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Quick settings', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            _quickTile(Icons.wifi, 'Internet'), _quickTile(Icons.bluetooth, 'Bluetooth'),
+            _quickTile(Icons.do_not_disturb, 'Do Not Disturb'), _quickTile(Icons.flashlight_on, 'Flashlight'),
+          ]),
+          const SizedBox(height: 12),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.settings, color: Colors.white),
+            title: const Text('Device appearance', style: TextStyle(color: Colors.white)),
+            subtitle: Text(loaded ? '$brand • $model' : 'Loading profile', style: const TextStyle(color: Colors.white60)),
+            onTap: () { Navigator.pop(ctx); chooseStyle(); },
+          ),
+        ]),
+      )),
+    );
+  }
+
+  Widget _quickTile(IconData icon, String label) => Container(
+    width: 145, padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: const Color(0xFF2B496C), borderRadius: BorderRadius.circular(17)),
+    child: Row(children: [Icon(icon, color: Colors.white), const SizedBox(width: 8), Text(label, style: const TextStyle(color: Colors.white, fontSize: 12))]),
+  );
+
+  Widget _appIcon(DemoAppInfo app, {bool inDrawer = false}) => InkWell(
+    borderRadius: BorderRadius.circular(20),
+    onTap: () { if (inDrawer) Navigator.pop(context); openApp(app); },
+    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Container(
+        width: 57, height: 57,
+        decoration: BoxDecoration(
+          color: app.color,
+          shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(.22), blurRadius: 9, offset: const Offset(0, 3))],
+        ),
+        child: Icon(app.icon, color: Colors.white, size: 29),
+      ),
+      const SizedBox(height: 6),
+      Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w500)),
+    ]),
+  );
+
+  Widget _dockApp(String name) {
+    final app = demoApps.firstWhere((a) => a.name == name, orElse: () => demoApps.first);
+    return InkWell(
+      onTap: () => openApp(app),
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        width: 57, height: 57,
+        decoration: BoxDecoration(color: app.color, shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(.22), blurRadius: 8, offset: const Offset(0, 3))]),
+        child: Icon(app.icon, color: Colors.white, size: 29),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final samsung = brand == 'Samsung';
-    final apple = brand == 'iPhone';
-    final colors = samsung
-      ? const [Color(0xFF102D50), Color(0xFF071321), Color(0xFF111D36)]
-      : apple
-        ? const [Color(0xFF3A3A40), Color(0xFF17171B), Color(0xFF282832)]
-        : const [Color(0xFF102D50), Color(0xFF071321), Color(0xFF111D36)];
+    final isApple = brand == 'iPhone';
+    final pageCount = (demoApps.length / 12).ceil();
     return Container(
-      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors)),
-      child: SafeArea(child: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 8), child: Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(samsung ? 'VB Galaxy' : apple ? 'VB iPhone' : 'VB Home', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700, letterSpacing: .1)),
-            const SizedBox(height: 4),
-            Text(loaded ? model : 'Loading device profile…', style: const TextStyle(color: Colors.white70)),
-          ])),
-          IconButton(onPressed: chooseStyle, tooltip: 'Choose device style', icon: const Icon(Icons.tune, color: Colors.white, size: 27)),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: isApple
+            ? const [Color(0xFF777B91), Color(0xFF34394F), Color(0xFF151B2B)]
+            : const [Color(0xFF52718D), Color(0xFF243B57), Color(0xFF101A2B)],
+        ),
+      ),
+      child: Stack(children: [
+        Positioned(top: -90, right: -70, child: Container(width: 250, height: 250, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(.055)))),
+        Positioned(bottom: 130, left: -90, child: Container(width: 240, height: 240, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.lightBlue.withOpacity(.07)))),
+        SafeArea(child: Column(children: [
+          GestureDetector(
+            onTap: showQuickSettings,
+            onVerticalDragEnd: (d) { if ((d.primaryVelocity ?? 0) > 150) showQuickSettings(); },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 7, 18, 5),
+              child: Row(children: [
+                Text(TimeOfDay.now().format(context), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+                const Spacer(),
+                const Icon(Icons.signal_cellular_alt, color: Colors.white, size: 16),
+                const SizedBox(width: 5),
+                const Icon(Icons.wifi, color: Colors.white, size: 16),
+                const SizedBox(width: 7),
+                const Icon(Icons.battery_5_bar, color: Colors.white, size: 19),
+                const SizedBox(width: 3),
+                IconButton(
+                  onPressed: chooseStyle, padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                  icon: const Icon(Icons.tune, color: Colors.white70, size: 18),
+                  tooltip: 'Choose device style',
+                ),
+              ]),
+            ),
+          ),
+          Expanded(child: PageView.builder(
+            controller: pageController,
+            itemCount: pageCount,
+            onPageChanged: (v) => setState(() => currentPage = v),
+            itemBuilder: (context, page) {
+              final start = page * 12;
+              final end = (start + 12).clamp(0, demoApps.length);
+              final appsOnPage = demoApps.sublist(start, end);
+              return GridView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(17, 22, 17, 8),
+                itemCount: appsOnPage.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4, mainAxisSpacing: 17, crossAxisSpacing: 9, childAspectRatio: .78,
+                ),
+                itemBuilder: (context, i) => _appIcon(appsOnPage[i]),
+              );
+            },
+          )),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10, top: 1),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(pageCount, (i) =>
+              Container(margin: const EdgeInsets.symmetric(horizontal: 4), width: currentPage == i ? 8 : 6, height: 6,
+                decoration: BoxDecoration(color: currentPage == i ? Colors.white : Colors.white38, shape: BoxShape.circle)))),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 5, 18, 10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 13),
+              decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(25),
+                border: Border.all(color: Colors.white.withOpacity(.10))),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+                _dockApp('Phone'), _dockApp('Messages'), _dockApp('Camera'), _dockApp('Browser'),
+              ]),
+            ),
+          ),
+          GestureDetector(
+            onTap: showAppDrawer,
+            onVerticalDragEnd: (d) { if ((d.primaryVelocity ?? 0) < -120) showAppDrawer(); },
+            child: Container(
+              width: 108, height: 4, margin: const EdgeInsets.only(bottom: 5),
+              decoration: BoxDecoration(color: Colors.white.withOpacity(.9), borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
         ])),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: InkWell(
-          borderRadius: BorderRadius.circular(16), onTap: chooseStyle,
-          child: Container(padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .09), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white24)),
-            child: Row(children: [
-              Icon(samsung ? Icons.phone_android : apple ? Icons.phone_iphone : Icons.devices, color: Colors.white),
-              const SizedBox(width: 10),
-              Expanded(child: Text(loaded ? '$brand style • $model' : 'Choose device style', style: const TextStyle(fontWeight: FontWeight.w600))),
-              const Icon(Icons.chevron_right),
-            ])),
-        )),
-        const Padding(padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8), child: Row(children: [
-          Icon(Icons.wb_sunny_outlined, color: Color(0xFFFFD27A), size: 19), SizedBox(width: 8),
-          Text('Welcome to your demo workspace', style: TextStyle(color: Colors.white70)),
-        ])),
-        Expanded(child: GridView.builder(padding: const EdgeInsets.all(18), itemCount: demoApps.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 20, crossAxisSpacing: 12, childAspectRatio: .78),
-          itemBuilder: (context, index) {
-            final app = demoApps[index];
-            return InkWell(borderRadius: BorderRadius.circular(18), onTap: () => openDemoApp(context, app),
-              child: Column(children: [
-                Container(width: 58, height: 58, decoration: BoxDecoration(
-                  color: app.color.withValues(alpha: .18),
-                  borderRadius: BorderRadius.circular(apple ? 17 : 19),
-                  border: Border.all(color: app.color.withValues(alpha: .45))),
-                  child: Icon(app.icon, color: app.color, size: 29)),
-                const SizedBox(height: 8),
-                Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-              ]));
-          })),
-        Container(margin: const EdgeInsets.fromLTRB(18, 4, 18, 16), padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white12)),
-          child: const Row(children: [Icon(Icons.info_outline, color: Colors.white60), SizedBox(width: 10), Expanded(child: Text('VB OS is a simulated interface inside VB Cloud. Device styles are visual presets, not Samsung One UI or Apple iOS.', style: TextStyle(fontSize: 11, color: Colors.white70))) ])),
-      ])),
+      ]),
     );
   }
 }
-
 void openDemoApp(BuildContext context, DemoAppInfo app) {
   if (app.name == 'Cloud') {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: const Text('VB Cloud')), body: const Dashboard())));
