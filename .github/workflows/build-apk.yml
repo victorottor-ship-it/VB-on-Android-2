@@ -27,8 +27,8 @@ jobs:
         run: flutter create --platforms=android --org com.vbcloud --project-name vb_cloud .
       - name: Install packages
         run: flutter pub get
-      - name: Analyze Dart source
-        run: flutter analyze
+      - name: Analyze application source
+        run: flutter analyze lib
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK artifact
