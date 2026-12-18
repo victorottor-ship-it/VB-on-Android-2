@@ -338,7 +338,7 @@ class _VBOSLauncherState extends State<VBOSLauncher> {
 void openDemoApp(BuildContext context, DemoAppInfo app) {
   if (app.name == 'Files') {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(
-      appBar: AppBar(title: const Text('VB Files')), body: const FileLibrary()));
+      appBar: AppBar(title: const Text('VB Files')), body: const FileLibrary())));
     return;
   }
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => DemoAppScreen(app: app)));
