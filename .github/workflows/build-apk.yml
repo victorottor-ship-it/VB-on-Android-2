@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: vb-cloud-android-build
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,12 +27,43 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - name: Generate Android platform project
         run: flutter create --platforms=android --org com.vbcloud --project-name vb_cloud .
+      - name: Add Maven Central mirror
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/settings.gradle.kts")
+          s = p.read_text()
+          mirror = '        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }\n'
+          s = s.replace("        google()\n", mirror + "        google()\n")
+          p.write_text(s)
+          print("Configured Google-hosted Maven Central mirror.")
+          PY
       - name: Install packages
         run: flutter pub get
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build release APK with network retry
+        run: |
+          for attempt in 1 2 3 4; do
+            echo "APK build attempt $attempt of 4"
+            if flutter build apk --release; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "APK build failed after four attempts."
+          exit 1
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
