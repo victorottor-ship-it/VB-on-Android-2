@@ -41,13 +41,14 @@ class CloudHome extends StatefulWidget {
 class _CloudHomeState extends State<CloudHome> {
   int page = 0;
   @override Widget build(BuildContext context) {
-    final screens = [const Dashboard(), const FileLibrary(), const BackupSettings(), const AboutPage()];
+    final screens = [const VBOSLauncher(), const Dashboard(), const FileLibrary(), const BackupSettings(), const AboutPage()];
     return Scaffold(
       appBar: AppBar(title: const Row(children: [Icon(Icons.cloud_done, color: Color(0xFF76B5FF)), SizedBox(width: 9), Text('VB CLOUD', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1))])),
       body: IndexedStack(index: page, children: screens),
       bottomNavigationBar: NavigationBar(selectedIndex: page, onDestinationSelected: (v) => setState(() => page = v),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.apps_outlined), selectedIcon: Icon(Icons.apps), label: 'VB OS'),
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Cloud'),
           NavigationDestination(icon: Icon(Icons.folder_outlined), selectedIcon: Icon(Icons.folder), label: 'Files'),
           NavigationDestination(icon: Icon(Icons.backup_outlined), selectedIcon: Icon(Icons.backup), label: 'Backup'),
           NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'About'),
@@ -181,4 +182,160 @@ class AboutPage extends StatelessWidget {
     ListTile(leading: Icon(Icons.backup_outlined), title: Text('Backup preferences'), subtitle: Text('Saved locally; background backup is not active.')),
     ListTile(leading: Icon(Icons.info_outline), title: Text('About'), subtitle: Text('Built with Flutter and Dart. No Firebase or Supabase.')),
   ]);
+}
+
+
+class DemoAppInfo {
+  final String name;
+  final IconData icon;
+  final Color color;
+  final String description;
+  const DemoAppInfo(this.name, this.icon, this.color, this.description);
+}
+
+const demoApps = [
+  DemoAppInfo('Browser', Icons.language, Color(0xFF4DA3FF), 'A local browser-style demo. Web browsing is not connected yet.'),
+  DemoAppInfo('Gallery', Icons.photo_library, Color(0xFFE879A8), 'A preview area for photos stored in the VB Cloud demo vault.'),
+  DemoAppInfo('Notes', Icons.sticky_note_2, Color(0xFFFFB74D), 'Write and save notes locally inside VB Cloud.'),
+  DemoAppInfo('Calculator', Icons.calculate, Color(0xFF55C6A9), 'A simple working calculator.'),
+  DemoAppInfo('Files', Icons.folder_copy, Color(0xFF75A7FF), 'Open the VB Cloud file library.'),
+  DemoAppInfo('Music', Icons.headphones, Color(0xFFB28CFF), 'A placeholder for a future cloud music library.'),
+  DemoAppInfo('Settings', Icons.settings, Color(0xFF9AA9BC), 'Demo operating-system settings.'),
+  DemoAppInfo('Store', Icons.store, Color(0xFFFF8B65), 'A preview of the future VB app store.'),
+];
+
+class VBOSLauncher extends StatelessWidget {
+  const VBOSLauncher({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+        colors: [Color(0xFF102D50), Color(0xFF071321), Color(0xFF111D36)])),
+    child: SafeArea(child: Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 8), child: Row(
+        children: [const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('VB OS', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          SizedBox(height: 3), Text('Your cloud phone environment', style: TextStyle(color: Colors.white70)),
+        ])), Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.cloud_done, size: 27, color: Color(0xFF8CC5FF)))],
+      )),
+      const Padding(padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12), child: Row(children: [
+        Icon(Icons.wb_sunny_outlined, color: Color(0xFFFFD27A), size: 19), SizedBox(width: 8),
+        Text('Welcome to your demo workspace', style: TextStyle(color: Colors.white70)),
+      ])),
+      Expanded(child: GridView.builder(padding: const EdgeInsets.all(18), itemCount: demoApps.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 20, crossAxisSpacing: 12, childAspectRatio: .78),
+        itemBuilder: (context, index) {
+          final app = demoApps[index];
+          return InkWell(borderRadius: BorderRadius.circular(18), onTap: () => openDemoApp(context, app),
+            child: Column(children: [
+              Container(width: 58, height: 58, decoration: BoxDecoration(color: app.color.withValues(alpha: .18), borderRadius: BorderRadius.circular(19), border: Border.all(color: app.color.withValues(alpha: .45))),
+                child: Icon(app.icon, color: app.color, size: 29)),
+              const SizedBox(height: 8),
+              Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            ]));
+        })),
+      Container(margin: const EdgeInsets.fromLTRB(18, 4, 18, 16), padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white12)),
+        child: const Row(children: [Icon(Icons.info_outline, color: Colors.white60), SizedBox(width: 10), Expanded(child: Text('VB OS is a simulated interface running inside the VB Cloud app. It does not replace or modify Android.', style: TextStyle(fontSize: 11, color: Colors.white70))) ])),
+    ])),
+  );
+}
+
+void openDemoApp(BuildContext context, DemoAppInfo app) {
+  if (app.name == 'Files') {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const Scaffold(
+      appBar: AppBar(title: Text('VB Files')), body: FileLibrary())));
+    return;
+  }
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => DemoAppScreen(app: app)));
+}
+
+class DemoAppScreen extends StatefulWidget {
+  final DemoAppInfo app;
+  const DemoAppScreen({super.key, required this.app});
+  @override State<DemoAppScreen> createState() => _DemoAppScreenState();
+}
+
+class _DemoAppScreenState extends State<DemoAppScreen> {
+  final note = TextEditingController();
+  final browserSearch = TextEditingController();
+  String result = '0';
+  String first = '';
+  String operation = '';
+  bool startNew = true;
+
+  @override
+  void dispose() { note.dispose(); browserSearch.dispose(); super.dispose(); }
+
+  Future<void> loadNote() async {
+    final p = await SharedPreferences.getInstance();
+    note.text = p.getString('vb_os_note') ?? '';
+  }
+
+  Widget calculator() {
+    Widget key(String label, {Color? color, VoidCallback? action}) => Expanded(child: Padding(padding: const EdgeInsets.all(5), child: SizedBox(height: 58, child: FilledButton(
+      style: FilledButton.styleFrom(backgroundColor: color ?? panel, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+      onPressed: action ?? () => setState(() {
+        if (label == 'C') { result = '0'; first = ''; operation = ''; startNew = true; }
+        else if (label == '+' || label == '−' || label == '×' || label == '÷') { first = result; operation = label; startNew = true; }
+        else if (label == '=') {
+          final a = double.tryParse(first) ?? 0, b = double.tryParse(result) ?? 0;
+          double v = b;
+          if (operation == '+') v = a + b;
+          if (operation == '−') v = a - b;
+          if (operation == '×') v = a * b;
+          if (operation == '÷') v = b == 0 ? 0 : a / b;
+          result = v.toString(); operation = ''; startNew = true;
+        } else { result = startNew || result == '0' ? label : result + label; startNew = false; }
+      }), child: Text(label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))))));
+    return Column(children: [
+      Expanded(child: Align(alignment: Alignment.bottomRight, child: Padding(padding: const EdgeInsets.all(24), child: Text(result, style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w300))))),
+      for (final row in [['7','8','9','÷'],['4','5','6','×'],['1','2','3','−'],['C','0','=','+']])
+        Row(children: [for (final k in row) key(k, color: ['÷','×','−','+','=','C'].contains(k) ? blue.withValues(alpha: .65) : null)]),
+      const SizedBox(height: 12),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = widget.app;
+    return Scaffold(
+      appBar: AppBar(title: Row(children: [Icon(app.icon, color: app.color), const SizedBox(width: 10), Text(app.name)])),
+      body: Builder(builder: (context) {
+        if (app.name == 'Calculator') return calculator();
+        if (app.name == 'Notes') {
+          loadNote();
+          return Padding(padding: const EdgeInsets.all(18), child: Column(children: [
+            Expanded(child: TextField(controller: note, expands: true, maxLines: null, minLines: null, decoration: const InputDecoration(hintText: 'Write your note here...', border: OutlineInputBorder()))),
+            const SizedBox(height: 12), FilledButton.icon(onPressed: () async { final p = await SharedPreferences.getInstance(); await p.setString('vb_os_note', note.text); if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Note saved on this device.'))); }, icon: const Icon(Icons.save), label: const Text('Save note')),
+          ]));
+        }
+        if (app.name == 'Browser') return Padding(padding: const EdgeInsets.all(18), child: Column(children: [
+          TextField(controller: browserSearch, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search or enter a web address', border: OutlineInputBorder())),
+          const SizedBox(height: 18), const Icon(Icons.public, size: 64, color: Color(0xFF76B5FF)),
+          const Text('VB Browser', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+          const Text('Browser interface preview. Internet navigation will be added in a later version.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60)),
+        ]));
+        if (app.name == 'Gallery') return FutureBuilder<List<FileSystemEntity>>(future: vault().then((d) => d.list(recursive: true).where((e) => e is File).toList()), builder: (context, snap) {
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          final images = snap.data!.where((e) => RegExp(r'\.(png|jpe?g|gif|webp)$', caseSensitive: false).hasMatch(e.path)).toList();
+          if (images.isEmpty) return const Center(child: Text('No images in your VB Cloud demo vault yet.'));
+          return GridView.count(crossAxisCount: 3, children: images.map((e) => Card(child: Center(child: Padding(padding: const EdgeInsets.all(6), child: Text(e.uri.pathSegments.last, maxLines: 2, overflow: TextOverflow.ellipsis))))).toList());
+        });
+        return ListView(padding: const EdgeInsets.all(18), children: [
+          Icon(app.icon, size: 64, color: app.color), const SizedBox(height: 16),
+          Text(app.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8), Text(app.description, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60)),
+          const SizedBox(height: 20),
+          if (app.name == 'Settings') const Card(child: Column(children: [
+            ListTile(leading: Icon(Icons.phone_android), title: Text('System'), subtitle: Text('VB OS demo environment')),
+            ListTile(leading: Icon(Icons.cloud_outlined), title: Text('Cloud services'), subtitle: Text('Not connected in this demo')),
+            ListTile(leading: Icon(Icons.shield_outlined), title: Text('Privacy'), subtitle: Text('Files stay in app-private storage')),
+          ])),
+          if (app.name == 'Store') const Card(child: ListTile(leading: Icon(Icons.apps), title: Text('VB App Store'), subtitle: Text('Demo catalogue coming soon'))),
+          if (app.name == 'Music') const Card(child: ListTile(leading: Icon(Icons.headphones), title: Text('Cloud library'), subtitle: Text('No tracks are installed in this prototype'))),
+        ]);
+      }),
+    );
+  }
 }
