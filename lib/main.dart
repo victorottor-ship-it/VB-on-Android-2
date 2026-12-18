@@ -204,41 +204,135 @@ const demoApps = [
   DemoAppInfo('Store', Icons.store, Color(0xFFFF8B65), 'A preview of the future VB app store.'),
 ];
 
-class VBOSLauncher extends StatelessWidget {
+class VBOSLauncher extends StatefulWidget {
   const VBOSLauncher({super.key});
+  @override State<VBOSLauncher> createState() => _VBOSLauncherState();
+}
+
+class _VBOSLauncherState extends State<VBOSLauncher> {
+  String brand = 'VB';
+  String model = 'VB Classic';
+  bool loaded = false;
+
+  static const samsungModels = ['Galaxy S Series', 'Galaxy Z Fold Series', 'Galaxy Z Flip Series', 'Galaxy A Series', 'Galaxy M Series'];
+  static const iphoneModels = ['iPhone Pro Max', 'iPhone Pro', 'iPhone Plus', 'iPhone Standard', 'iPhone SE'];
+
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-        colors: [Color(0xFF102D50), Color(0xFF071321), Color(0xFF111D36)])),
-    child: SafeArea(child: Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 8), child: Row(
-        children: [const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('VB OS', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
-          SizedBox(height: 3), Text('Your cloud phone environment', style: TextStyle(color: Colors.white70)),
-        ])), Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.cloud_done, size: 27, color: Color(0xFF8CC5FF)))],
-      )),
-      const Padding(padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12), child: Row(children: [
-        Icon(Icons.wb_sunny_outlined, color: Color(0xFFFFD27A), size: 19), SizedBox(width: 8),
-        Text('Welcome to your demo workspace', style: TextStyle(color: Colors.white70)),
+  void initState() { super.initState(); loadStyle(); }
+
+  Future<void> loadStyle() async {
+    final p = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      brand = p.getString('vb_device_brand') ?? 'VB';
+      model = p.getString('vb_device_model') ?? 'VB Classic';
+      loaded = true;
+    });
+  }
+
+  Future<void> chooseStyle() async {
+    String selectedBrand = brand == 'VB' ? 'Samsung' : brand;
+    String selectedModel = brand == 'Samsung' ? model : (brand == 'iPhone' ? model : samsungModels.first);
+    final result = await showDialog<Map<String, String>>(context: context, builder: (ctx) {
+      return StatefulBuilder(builder: (ctx, refreshDialog) {
+        final models = selectedBrand == 'Samsung' ? samsungModels : iphoneModels;
+        if (!models.contains(selectedModel)) selectedModel = models.first;
+        return AlertDialog(
+          title: const Text('Choose your VB phone experience'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Select a device family and interface profile.'),
+            const SizedBox(height: 16),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'Samsung', label: Text('Samsung'), icon: Icon(Icons.phone_android)),
+                ButtonSegment(value: 'iPhone', label: Text('iPhone'), icon: Icon(Icons.phone_iphone)),
+              ],
+              selected: {selectedBrand},
+              onSelectionChanged: (v) => refreshDialog(() {
+                selectedBrand = v.first;
+                selectedModel = selectedBrand == 'Samsung' ? samsungModels.first : iphoneModels.first;
+              }),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              value: selectedModel,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Device category'),
+              items: models.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
+              onChanged: (v) { if (v != null) refreshDialog(() => selectedModel = v); },
+            ),
+            const SizedBox(height: 10),
+            const Text('This changes only the VB OS demo appearance. It does not install Samsung One UI or Apple iOS.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, {'brand': selectedBrand, 'model': selectedModel}), child: const Text('Apply style')),
+          ],
+        );
+      });
+    });
+    if (result == null) return;
+    final p = await SharedPreferences.getInstance();
+    await p.setString('vb_device_brand', result['brand']!);
+    await p.setString('vb_device_model', result['model']!);
+    if (mounted) setState(() { brand = result['brand']!; model = result['model']!; });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final samsung = brand == 'Samsung';
+    final apple = brand == 'iPhone';
+    final colors = samsung
+      ? const [Color(0xFF102D50), Color(0xFF071321), Color(0xFF111D36)]
+      : apple
+        ? const [Color(0xFF3A3A40), Color(0xFF17171B), Color(0xFF282832)]
+        : const [Color(0xFF102D50), Color(0xFF071321), Color(0xFF111D36)];
+    return Container(
+      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors)),
+      child: SafeArea(child: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 8), child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(samsung ? 'VB Galaxy Experience' : apple ? 'VB iPhone Experience' : 'VB OS', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: .4)),
+            const SizedBox(height: 4),
+            Text(loaded ? model : 'Loading device profile…', style: const TextStyle(color: Colors.white70)),
+          ])),
+          IconButton(onPressed: chooseStyle, tooltip: 'Choose device style', icon: const Icon(Icons.tune, color: Colors.white, size: 27)),
+        ])),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: InkWell(
+          borderRadius: BorderRadius.circular(16), onTap: chooseStyle,
+          child: Container(padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .09), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white24)),
+            child: Row(children: [
+              Icon(samsung ? Icons.phone_android : apple ? Icons.phone_iphone : Icons.devices, color: Colors.white),
+              const SizedBox(width: 10),
+              Expanded(child: Text(loaded ? '$brand style • $model' : 'Choose device style', style: const TextStyle(fontWeight: FontWeight.w600))),
+              const Icon(Icons.chevron_right),
+            ])),
+        )),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8), child: Row(children: [
+          Icon(Icons.wb_sunny_outlined, color: Color(0xFFFFD27A), size: 19), SizedBox(width: 8),
+          Text('Welcome to your demo workspace', style: TextStyle(color: Colors.white70)),
+        ])),
+        Expanded(child: GridView.builder(padding: const EdgeInsets.all(18), itemCount: demoApps.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 20, crossAxisSpacing: 12, childAspectRatio: .78),
+          itemBuilder: (context, index) {
+            final app = demoApps[index];
+            return InkWell(borderRadius: BorderRadius.circular(18), onTap: () => openDemoApp(context, app),
+              child: Column(children: [
+                Container(width: 58, height: 58, decoration: BoxDecoration(
+                  color: app.color.withValues(alpha: .18),
+                  borderRadius: BorderRadius.circular(apple ? 17 : 19),
+                  border: Border.all(color: app.color.withValues(alpha: .45))),
+                  child: Icon(app.icon, color: app.color, size: 29)),
+                const SizedBox(height: 8),
+                Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              ]));
+          })),
+        Container(margin: const EdgeInsets.fromLTRB(18, 4, 18, 16), padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white12)),
+          child: const Row(children: [Icon(Icons.info_outline, color: Colors.white60), SizedBox(width: 10), Expanded(child: Text('VB OS is a simulated interface inside VB Cloud. Device styles are visual presets, not Samsung One UI or Apple iOS.', style: TextStyle(fontSize: 11, color: Colors.white70))) ])),
       ])),
-      Expanded(child: GridView.builder(padding: const EdgeInsets.all(18), itemCount: demoApps.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 20, crossAxisSpacing: 12, childAspectRatio: .78),
-        itemBuilder: (context, index) {
-          final app = demoApps[index];
-          return InkWell(borderRadius: BorderRadius.circular(18), onTap: () => openDemoApp(context, app),
-            child: Column(children: [
-              Container(width: 58, height: 58, decoration: BoxDecoration(color: app.color.withValues(alpha: .18), borderRadius: BorderRadius.circular(19), border: Border.all(color: app.color.withValues(alpha: .45))),
-                child: Icon(app.icon, color: app.color, size: 29)),
-              const SizedBox(height: 8),
-              Text(app.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            ]));
-        })),
-      Container(margin: const EdgeInsets.fromLTRB(18, 4, 18, 16), padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white12)),
-        child: const Row(children: [Icon(Icons.info_outline, color: Colors.white60), SizedBox(width: 10), Expanded(child: Text('VB OS is a simulated interface running inside the VB Cloud app. It does not replace or modify Android.', style: TextStyle(fontSize: 11, color: Colors.white70))) ])),
-    ])),
-  );
+    );
+  }
 }
 
 void openDemoApp(BuildContext context, DemoAppInfo app) {
